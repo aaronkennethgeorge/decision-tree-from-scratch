@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from math import isfinite
 from dataclasses import dataclass
 from typing import Any, Sequence
 
@@ -69,7 +70,7 @@ class DecisionTreeClassifier:
             rows = [[float(value) for value in row] for row in X]
         except (TypeError, ValueError) as exc:
             raise ValueError("features must be numeric") from exc
-        if any(not all(map(__import__("math").isfinite, row)) for row in rows):
+        if any(not all(map(isfinite, row)) for row in rows):
             raise ValueError("features must be finite numbers")
         self.n_features_ = feature_count
         labels = list(y)
@@ -96,10 +97,16 @@ class DecisionTreeClassifier:
             raise ValueError("fit must be called before predict")
         if len(row) != self.n_features_:
             raise ValueError(f"expected {self.n_features_} features, got {len(row)}")
+        try:
+            values = [float(value) for value in row]
+        except (TypeError, ValueError) as exc:
+            raise ValueError("features must be numeric") from exc
+        if not all(isfinite(value) for value in values):
+            raise ValueError("features must be finite numbers")
         node = self.root
         while not node.is_leaf:
             assert node.feature is not None and node.threshold is not None
-            node = node.left if float(row[node.feature]) <= node.threshold else node.right  # type: ignore[assignment]
+            node = node.left if values[node.feature] <= node.threshold else node.right  # type: ignore[assignment]
             assert node is not None
         return node.prediction
 
